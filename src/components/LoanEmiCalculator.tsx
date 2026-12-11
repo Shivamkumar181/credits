@@ -1,6 +1,5 @@
-import { useId, useMemo, useState } from 'react'
+import { useId, useState } from 'react'
 import {
-  CURRENCY_SYMBOL,
   DEFAULT_LOAN_INPUT,
   LOAN_CONSTRAINTS,
   calculateEmi,
@@ -13,43 +12,34 @@ import {
 import { LoanField } from './LoanField'
 import './LoanEmiCalculator.css'
 
+const TENURE_UNITS: readonly TenureUnit[] = ['years', 'months']
+
 /**
- * Loan EMI Calculator component with synchronized sliders, input validation,
- * and live Monthly EMI + Total Interest output.
+ * Loan EMI Calculator with synchronized inputs, validation, and EMI + interest summary.
  */
 export function LoanEmiCalculator() {
   const baseId = useId()
   const [inputs, setInputs] = useState<LoanRawInput>(DEFAULT_LOAN_INPUT)
 
-  const validation = useMemo(() => validateLoanInput(inputs), [inputs])
-
-  const breakdown = useMemo(
-    () => (validation.parsed ? calculateEmi(validation.parsed) : null),
-    [validation.parsed],
-  )
-
+  const { errors, parsed } = validateLoanInput(inputs)
+  const breakdown = parsed
+    ? calculateEmi(parsed.amount, parsed.interestRate, parsed.tenureMonths)
+    : null
   const tenureLimits = LOAN_CONSTRAINTS.tenure[inputs.tenureUnit]
 
-  const handleFieldChange = (field: 'amount' | 'interestRate' | 'tenure', value: string) => {
+  const updateField = (field: 'amount' | 'interestRate' | 'tenure', value: string) =>
     setInputs((prev) => ({ ...prev, [field]: value }))
-  }
 
-  const handleTenureUnitChange = (nextUnit: TenureUnit) => {
-    setInputs((prev) => {
-      if (prev.tenureUnit === nextUnit) {
-        return prev
-      }
-      return {
-        ...prev,
-        tenureUnit: nextUnit,
-        tenure: convertTenureValue(prev.tenure, prev.tenureUnit, nextUnit),
-      }
-    })
-  }
-
-  const handleReset = () => {
-    setInputs(DEFAULT_LOAN_INPUT)
-  }
+  const switchTenureUnit = (nextUnit: TenureUnit) =>
+    setInputs((prev) =>
+      prev.tenureUnit === nextUnit
+        ? prev
+        : {
+            ...prev,
+            tenureUnit: nextUnit,
+            tenure: convertTenureValue(prev.tenure, prev.tenureUnit, nextUnit),
+          },
+    )
 
   return (
     <section className="emi-card" aria-labelledby={`${baseId}-title`}>
@@ -61,83 +51,74 @@ export function LoanEmiCalculator() {
           </p>
         </div>
 
-        <button type="button" className="emi-reset-btn" onClick={handleReset}>
+        <button
+          type="button"
+          className="emi-reset-btn"
+          onClick={() => setInputs(DEFAULT_LOAN_INPUT)}
+        >
           Reset
         </button>
       </header>
 
       <div className="emi-body">
-        <form
-          className="emi-inputs-pane"
-          noValidate
-          onSubmit={(event) => event.preventDefault()}
-        >
+        <form className="emi-inputs-pane" noValidate onSubmit={(e) => e.preventDefault()}>
           <LoanField
             id={`${baseId}-amount`}
             label="Loan Amount"
             value={inputs.amount}
-            min={LOAN_CONSTRAINTS.amount.min}
-            max={LOAN_CONSTRAINTS.amount.max}
-            step={LOAN_CONSTRAINTS.amount.step}
+            {...LOAN_CONSTRAINTS.amount}
             minLabel={formatCurrency(LOAN_CONSTRAINTS.amount.min)}
             maxLabel={formatCurrency(LOAN_CONSTRAINTS.amount.max)}
-            prefix={CURRENCY_SYMBOL}
-            error={validation.errors.amount}
-            onChange={(value) => handleFieldChange('amount', value)}
+            prefix="$"
+            error={errors.amount}
+            onChange={(value) => updateField('amount', value)}
           />
 
           <LoanField
             id={`${baseId}-rate`}
             label="Interest Rate (p.a.)"
             value={inputs.interestRate}
-            min={LOAN_CONSTRAINTS.interestRate.min}
-            max={LOAN_CONSTRAINTS.interestRate.max}
-            step={LOAN_CONSTRAINTS.interestRate.step}
+            {...LOAN_CONSTRAINTS.interestRate}
             minLabel={`${LOAN_CONSTRAINTS.interestRate.min}%`}
             maxLabel={`${LOAN_CONSTRAINTS.interestRate.max}%`}
             suffix="%"
-            error={validation.errors.interestRate}
-            onChange={(value) => handleFieldChange('interestRate', value)}
+            error={errors.interestRate}
+            onChange={(value) => updateField('interestRate', value)}
           />
 
           <LoanField
             id={`${baseId}-tenure`}
             label="Loan Tenure"
             value={inputs.tenure}
-            min={tenureLimits.min}
-            max={tenureLimits.max}
-            step={tenureLimits.step}
+            {...tenureLimits}
             minLabel={`${tenureLimits.min} ${inputs.tenureUnit === 'years' ? 'yr' : 'mo'}`}
             maxLabel={`${tenureLimits.max} ${inputs.tenureUnit === 'years' ? 'yrs' : 'mos'}`}
-            error={validation.errors.tenure}
+            error={errors.tenure}
             extraControl={
               <div className="emi-unit-toggle" role="group" aria-label="Tenure unit">
-                <button
-                  type="button"
-                  className={`emi-unit-btn${inputs.tenureUnit === 'years' ? ' is-active' : ''}`}
-                  aria-pressed={inputs.tenureUnit === 'years'}
-                  onClick={() => handleTenureUnitChange('years')}
-                >
-                  Years
-                </button>
-                <button
-                  type="button"
-                  className={`emi-unit-btn${inputs.tenureUnit === 'months' ? ' is-active' : ''}`}
-                  aria-pressed={inputs.tenureUnit === 'months'}
-                  onClick={() => handleTenureUnitChange('months')}
-                >
-                  Months
-                </button>
+                {TENURE_UNITS.map((unit) => (
+                  <button
+                    key={unit}
+                    type="button"
+                    className={`emi-unit-btn${inputs.tenureUnit === unit ? ' is-active' : ''}`}
+                    aria-pressed={inputs.tenureUnit === unit}
+                    onClick={() => switchTenureUnit(unit)}
+                  >
+                    {unit === 'years' ? 'Years' : 'Months'}
+                  </button>
+                ))}
               </div>
             }
-            onChange={(value) => handleFieldChange('tenure', value)}
+            onChange={(value) => updateField('tenure', value)}
           />
         </form>
 
         <aside className="emi-results-pane" aria-live="polite" aria-label="EMI Summary">
           <div className="emi-hero-metric">
             <span className="emi-hero-label">Monthly EMI</span>
-            <p className="emi-hero-value">{breakdown ? formatCurrency(breakdown.monthlyEmi) : '--'}</p>
+            <p className="emi-hero-value">
+              {breakdown ? formatCurrency(breakdown.monthlyEmi) : '--'}
+            </p>
             <p className="emi-hero-caption">
               {breakdown
                 ? `For ${breakdown.tenureMonths} monthly ${breakdown.tenureMonths === 1 ? 'installment' : 'installments'}`

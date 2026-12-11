@@ -16,9 +16,7 @@ interface LoanFieldProps {
   onChange: (nextValue: string) => void
 }
 
-/**
- * Reusable numeric + range slider field with inline validation feedback.
- */
+/** Reusable numeric + range slider field with inline validation. */
 export function LoanField({
   id,
   label,
@@ -35,11 +33,8 @@ export function LoanField({
   onChange,
 }: LoanFieldProps) {
   const errorId = `${id}-error`
-  const sliderId = `${id}-slider`
   const numericValue = Number(value)
-  const clampedSliderValue = Number.isFinite(numericValue)
-    ? Math.min(max, Math.max(min, numericValue))
-    : min
+  const sliderValue = Number.isFinite(numericValue) ? Math.min(max, Math.max(min, numericValue)) : min
 
   return (
     <div className="emi-field">
@@ -51,11 +46,11 @@ export function LoanField({
         <div className="emi-field-controls">
           {extraControl}
           <div className={`emi-input-box${error ? ' is-error' : ''}`}>
-            {prefix ? (
+            {prefix && (
               <span className="emi-affix" aria-hidden="true">
                 {prefix}
               </span>
-            ) : null}
+            )}
             <input
               id={id}
               className="emi-number-input"
@@ -67,27 +62,26 @@ export function LoanField({
               value={value}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? errorId : undefined}
-              onChange={(event) => onChange(event.target.value)}
+              onChange={(e) => onChange(e.target.value)}
             />
-            {suffix ? (
+            {suffix && (
               <span className="emi-affix" aria-hidden="true">
                 {suffix}
               </span>
-            ) : null}
+            )}
           </div>
         </div>
       </div>
 
       <input
-        id={sliderId}
         className="emi-slider"
         type="range"
         min={min}
         max={max}
         step={step}
-        value={clampedSliderValue}
+        value={sliderValue}
         aria-label={`${label} slider`}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(e) => onChange(e.target.value)}
       />
 
       <div className="emi-range-bounds" aria-hidden="true">
@@ -95,11 +89,11 @@ export function LoanField({
         <span>{maxLabel}</span>
       </div>
 
-      {error ? (
+      {error && (
         <p id={errorId} className="emi-error-text" role="alert">
           {error}
         </p>
-      ) : null}
+      )}
     </div>
   )
 }
