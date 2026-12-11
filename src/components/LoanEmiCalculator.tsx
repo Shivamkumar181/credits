@@ -69,7 +69,7 @@ export function LoanEmiCalculator() {
             {...LOAN_CONSTRAINTS.amount}
             minLabel={formatCurrency(LOAN_CONSTRAINTS.amount.min)}
             maxLabel={formatCurrency(LOAN_CONSTRAINTS.amount.max)}
-            prefix="$"
+            prefix="₹"
             error={errors.amount}
             onChange={(value) => updateField('amount', value)}
           />

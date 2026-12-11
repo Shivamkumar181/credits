@@ -39,9 +39,9 @@ export const DEFAULT_LOAN_INPUT: LoanRawInput = {
   tenureUnit: 'years',
 }
 
-const currencyFormatter = new Intl.NumberFormat('en-US', {
+const currencyFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
-  currency: 'USD',
+  currency: 'INR',
   minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 })
@@ -74,13 +74,13 @@ function parseRange(
       error:
         min === 0
           ? `${label} cannot be negative.`
-          : `${label} must be at least ${min.toLocaleString('en-US')}${unitSuffix}.`,
+          : `${label} must be at least ${min.toLocaleString('en-IN')}${unitSuffix}.`,
     }
   }
   if (parsed > max) {
     return {
       value: null,
-      error: `${label} cannot exceed ${max.toLocaleString('en-US')}${unitSuffix}.`,
+      error: `${label} cannot exceed ${max.toLocaleString('en-IN')}${unitSuffix}.`,
     }
   }
 
