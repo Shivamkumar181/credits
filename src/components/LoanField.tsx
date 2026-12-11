@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 interface LoanFieldProps {
   id: string
@@ -60,6 +60,7 @@ export function LoanField({
               max={max}
               step={step}
               value={value}
+              style={{ '--input-ch': Math.max(2.5, value.length + 0.5) } as CSSProperties}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? errorId : undefined}
               onChange={(e) => onChange(e.target.value)}

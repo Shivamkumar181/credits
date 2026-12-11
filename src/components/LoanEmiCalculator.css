@@ -151,7 +151,9 @@
 }
 
 .emi-number-input {
-  width: 110px;
+  width: calc(var(--input-ch, 4) * 1ch);
+  min-width: 2.5ch;
+  max-width: 14ch;
   border: none;
   background: transparent;
   font-size: 0.95rem;
@@ -159,6 +161,21 @@
   color: var(--emi-text);
   text-align: right;
   font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.emi-number-input::-webkit-inner-spin-button,
+.emi-number-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+@supports (field-sizing: content) {
+  .emi-number-input {
+    width: auto;
+    field-sizing: content;
+  }
 }
 
 .emi-number-input:focus {
