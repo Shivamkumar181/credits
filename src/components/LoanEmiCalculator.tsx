@@ -1,71 +1,25 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import {
-  CURRENCIES,
+  CURRENCY_SYMBOL,
   DEFAULT_LOAN_INPUT,
   LOAN_CONSTRAINTS,
   calculateEmi,
   convertTenureValue,
   formatCurrency,
   validateLoanInput,
-  type CurrencyCode,
-  type EmiBreakdown,
   type LoanRawInput,
   type TenureUnit,
 } from '../utils/emi'
 import { LoanField } from './LoanField'
 import './LoanEmiCalculator.css'
 
-export interface LoanEmiCalculatorProps {
-  initialAmount?: number
-  initialInterestRate?: number
-  initialTenure?: number
-  initialTenureUnit?: TenureUnit
-  initialCurrency?: CurrencyCode
-  heading?: string
-  onChange?: (breakdown: EmiBreakdown | null) => void
-}
-
-function buildInitialState(props: LoanEmiCalculatorProps): LoanRawInput {
-  return {
-    amount:
-      props.initialAmount !== undefined
-        ? String(props.initialAmount)
-        : DEFAULT_LOAN_INPUT.amount,
-    interestRate:
-      props.initialInterestRate !== undefined
-        ? String(props.initialInterestRate)
-        : DEFAULT_LOAN_INPUT.interestRate,
-    tenure:
-      props.initialTenure !== undefined
-        ? String(props.initialTenure)
-        : DEFAULT_LOAN_INPUT.tenure,
-    tenureUnit: props.initialTenureUnit ?? DEFAULT_LOAN_INPUT.tenureUnit,
-  }
-}
-
 /**
- * Interactive Loan EMI Calculator component with synchronized sliders,
- * validation feedback, and real-time monthly EMI & total interest breakdown.
+ * Loan EMI Calculator component with synchronized sliders, input validation,
+ * and live Monthly EMI + Total Interest output.
  */
-export function LoanEmiCalculator({
-  initialAmount,
-  initialInterestRate,
-  initialTenure,
-  initialTenureUnit,
-  initialCurrency = 'USD',
-  heading = 'Loan EMI Calculator',
-  onChange,
-}: LoanEmiCalculatorProps) {
+export function LoanEmiCalculator() {
   const baseId = useId()
-  const [currency, setCurrency] = useState<CurrencyCode>(initialCurrency)
-  const [inputs, setInputs] = useState<LoanRawInput>(() =>
-    buildInitialState({
-      initialAmount,
-      initialInterestRate,
-      initialTenure,
-      initialTenureUnit,
-    }),
-  )
+  const [inputs, setInputs] = useState<LoanRawInput>(DEFAULT_LOAN_INPUT)
 
   const validation = useMemo(() => validateLoanInput(inputs), [inputs])
 
@@ -74,11 +28,6 @@ export function LoanEmiCalculator({
     [validation.parsed],
   )
 
-  useEffect(() => {
-    onChange?.(breakdown)
-  }, [breakdown, onChange])
-
-  const currencyMeta = CURRENCIES[currency]
   const tenureLimits = LOAN_CONSTRAINTS.tenure[inputs.tenureUnit]
 
   const handleFieldChange = (field: 'amount' | 'interestRate' | 'tenure', value: string) => {
@@ -99,45 +48,22 @@ export function LoanEmiCalculator({
   }
 
   const handleReset = () => {
-    setInputs(
-      buildInitialState({
-        initialAmount,
-        initialInterestRate,
-        initialTenure,
-        initialTenureUnit,
-      }),
-    )
-    setCurrency(initialCurrency)
+    setInputs(DEFAULT_LOAN_INPUT)
   }
 
   return (
     <section className="emi-card" aria-labelledby={`${baseId}-title`}>
       <header className="emi-header">
         <div className="emi-title-group">
-          <h2 id={`${baseId}-title`}>{heading}</h2>
+          <h1 id={`${baseId}-title`}>Loan EMI Calculator</h1>
           <p className="emi-subtitle">
             Estimate your monthly installment and total interest payable
           </p>
         </div>
 
-        <div className="emi-header-actions">
-          <select
-            className="emi-currency-select"
-            aria-label="Currency"
-            value={currency}
-            onChange={(event) => setCurrency(event.target.value as CurrencyCode)}
-          >
-            {Object.values(CURRENCIES).map((item) => (
-              <option key={item.code} value={item.code}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-
-          <button type="button" className="emi-reset-btn" onClick={handleReset}>
-            Reset
-          </button>
-        </div>
+        <button type="button" className="emi-reset-btn" onClick={handleReset}>
+          Reset
+        </button>
       </header>
 
       <div className="emi-body">
@@ -153,9 +79,9 @@ export function LoanEmiCalculator({
             min={LOAN_CONSTRAINTS.amount.min}
             max={LOAN_CONSTRAINTS.amount.max}
             step={LOAN_CONSTRAINTS.amount.step}
-            minLabel={formatCurrency(LOAN_CONSTRAINTS.amount.min, currency)}
-            maxLabel={formatCurrency(LOAN_CONSTRAINTS.amount.max, currency)}
-            prefix={currencyMeta.symbol}
+            minLabel={formatCurrency(LOAN_CONSTRAINTS.amount.min)}
+            maxLabel={formatCurrency(LOAN_CONSTRAINTS.amount.max)}
+            prefix={CURRENCY_SYMBOL}
             error={validation.errors.amount}
             onChange={(value) => handleFieldChange('amount', value)}
           />
@@ -211,9 +137,7 @@ export function LoanEmiCalculator({
         <aside className="emi-results-pane" aria-live="polite" aria-label="EMI Summary">
           <div className="emi-hero-metric">
             <span className="emi-hero-label">Monthly EMI</span>
-            <p className="emi-hero-value" data-testid="monthly-emi">
-              {breakdown ? formatCurrency(breakdown.monthlyEmi, currency) : '--'}
-            </p>
+            <p className="emi-hero-value">{breakdown ? formatCurrency(breakdown.monthlyEmi) : '--'}</p>
             <p className="emi-hero-caption">
               {breakdown
                 ? `For ${breakdown.tenureMonths} monthly ${breakdown.tenureMonths === 1 ? 'installment' : 'installments'}`
@@ -227,9 +151,7 @@ export function LoanEmiCalculator({
                 <span className="emi-dot is-principal" aria-hidden="true" />
                 Principal Amount
               </dt>
-              <dd data-testid="principal-amount">
-                {breakdown ? formatCurrency(breakdown.principal, currency) : '--'}
-              </dd>
+              <dd>{breakdown ? formatCurrency(breakdown.principal) : '--'}</dd>
             </div>
 
             <div className="emi-summary-row is-interest">
@@ -237,16 +159,12 @@ export function LoanEmiCalculator({
                 <span className="emi-dot is-interest" aria-hidden="true" />
                 Total Interest
               </dt>
-              <dd data-testid="total-interest">
-                {breakdown ? formatCurrency(breakdown.totalInterest, currency) : '--'}
-              </dd>
+              <dd>{breakdown ? formatCurrency(breakdown.totalInterest) : '--'}</dd>
             </div>
 
             <div className="emi-summary-row is-total">
               <dt>Total Payment</dt>
-              <dd data-testid="total-payment">
-                {breakdown ? formatCurrency(breakdown.totalPayment, currency) : '--'}
-              </dd>
+              <dd>{breakdown ? formatCurrency(breakdown.totalPayment) : '--'}</dd>
             </div>
           </dl>
 

@@ -1,7 +1,3 @@
-:host {
-  display: block;
-}
-
 .emi-card {
   --emi-bg: #ffffff;
   --emi-surface: #f8fafc;
@@ -62,25 +58,6 @@
   color: var(--emi-muted);
 }
 
-.emi-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.emi-currency-select {
-  appearance: none;
-  border: 1px solid var(--emi-border);
-  background: #ffffff;
-  color: var(--emi-text);
-  border-radius: 10px;
-  padding: 7px 12px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.emi-currency-select:focus-visible,
 .emi-reset-btn:focus-visible,
 .emi-unit-btn:focus-visible,
 .emi-number-input:focus-visible,

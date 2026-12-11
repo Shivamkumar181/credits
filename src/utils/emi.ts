@@ -1,5 +1,4 @@
 export type TenureUnit = 'years' | 'months'
-export type CurrencyCode = 'USD' | 'INR' | 'EUR'
 
 export interface LoanRawInput {
   amount: string
@@ -11,8 +10,6 @@ export interface LoanRawInput {
 export interface ValidatedLoanInput {
   amount: number
   interestRate: number
-  tenure: number
-  tenureUnit: TenureUnit
   tenureMonths: number
 }
 
@@ -30,7 +27,6 @@ export interface ValidationResult {
 
 export interface EmiBreakdown {
   principal: number
-  annualRate: number
   tenureMonths: number
   monthlyEmi: number
   totalInterest: number
@@ -39,18 +35,7 @@ export interface EmiBreakdown {
   interestPercent: number
 }
 
-export interface CurrencyConfig {
-  code: CurrencyCode
-  locale: string
-  symbol: string
-  label: string
-}
-
-export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
-  USD: { code: 'USD', locale: 'en-US', symbol: '$', label: 'USD ($)' },
-  INR: { code: 'INR', locale: 'en-IN', symbol: '₹', label: 'INR (₹)' },
-  EUR: { code: 'EUR', locale: 'en-IE', symbol: '€', label: 'EUR (€)' },
-}
+export const CURRENCY_SYMBOL = '$'
 
 export const LOAN_CONSTRAINTS = {
   amount: {
@@ -88,29 +73,18 @@ export const DEFAULT_LOAN_INPUT: LoanRawInput = {
   tenureUnit: 'years',
 }
 
-const currencyFormatterCache = new Map<CurrencyCode, Intl.NumberFormat>()
+const currencyFormatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+})
 
 /**
- * Formats a numeric amount into a localized currency string using cached Intl formatters.
+ * Formats a numeric value as currency or returns '--' for non-finite values.
  */
-export function formatCurrency(value: number, currency: CurrencyCode): string {
-  if (!Number.isFinite(value)) {
-    return '--'
-  }
-
-  let formatter = currencyFormatterCache.get(currency)
-  if (!formatter) {
-    const config = CURRENCIES[currency]
-    formatter = new Intl.NumberFormat(config.locale, {
-      style: 'currency',
-      currency: config.code,
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    })
-    currencyFormatterCache.set(currency, formatter)
-  }
-
-  return formatter.format(value)
+export function formatCurrency(value: number): string {
+  return Number.isFinite(value) ? currencyFormatter.format(value) : '--'
 }
 
 function parseFiniteNumber(raw: string): number | null {
@@ -123,7 +97,7 @@ function parseFiniteNumber(raw: string): number | null {
 }
 
 /**
- * Validates raw string loan inputs and returns field-level errors plus parsed numeric values.
+ * Validates raw string loan inputs and returns field-level errors plus parsed values.
  */
 export function validateLoanInput(input: LoanRawInput): ValidationResult {
   const errors: LoanInputErrors = {}
@@ -164,7 +138,10 @@ export function validateLoanInput(input: LoanRawInput): ValidationResult {
     errors.tenure = `Tenure cannot exceed ${tenureLimits.max} ${input.tenureUnit}.`
   } else if (input.tenureUnit === 'months' && !Number.isInteger(tenure)) {
     errors.tenure = 'Tenure in months must be a whole number.'
-  } else if (input.tenureUnit === 'years' && !Number.isInteger(Math.round(tenure * 12 * 1e6) / 1e6)) {
+  } else if (
+    input.tenureUnit === 'years' &&
+    !Number.isInteger(Math.round(tenure * 12 * 1e6) / 1e6)
+  ) {
     errors.tenure = 'Tenure in years must align to whole months (e.g., 5 or 2.5).'
   } else {
     tenureMonths = input.tenureUnit === 'years' ? Math.round(tenure * 12) : tenure
@@ -175,7 +152,7 @@ export function validateLoanInput(input: LoanRawInput): ValidationResult {
     errors.interestRate === undefined &&
     errors.tenure === undefined
 
-  if (!isValid || amount === null || interestRate === null || tenure === null) {
+  if (!isValid || amount === null || interestRate === null) {
     return { isValid: false, errors, parsed: null }
   }
 
@@ -185,16 +162,13 @@ export function validateLoanInput(input: LoanRawInput): ValidationResult {
     parsed: {
       amount,
       interestRate,
-      tenure,
-      tenureUnit: input.tenureUnit,
       tenureMonths,
     },
   }
 }
 
 /**
- * Computes Monthly EMI, Total Interest, and Total Payment using the standard
- * reducing-balance formula, handling 0% interest cleanly.
+ * Computes Monthly EMI, Total Interest, and Total Payment using the reducing-balance formula.
  */
 export function calculateEmi(input: ValidatedLoanInput): EmiBreakdown {
   const { amount, interestRate, tenureMonths } = input
@@ -215,7 +189,6 @@ export function calculateEmi(input: ValidatedLoanInput): EmiBreakdown {
 
   return {
     principal: amount,
-    annualRate: interestRate,
     tenureMonths,
     monthlyEmi,
     totalInterest,
@@ -226,7 +199,7 @@ export function calculateEmi(input: ValidatedLoanInput): EmiBreakdown {
 }
 
 /**
- * Converts a tenure string when switching between years and months, preserving valid input.
+ * Converts a tenure string when switching between years and months.
  */
 export function convertTenureValue(rawTenure: string, from: TenureUnit, to: TenureUnit): string {
   if (from === to) {
